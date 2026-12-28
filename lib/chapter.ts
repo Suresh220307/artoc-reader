@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 export type Chapter = {
   number: number;
   title: string;
@@ -8,21 +5,70 @@ export type Chapter = {
   paragraphs: string[];
 };
 
-// Chapters are saved in data/chapters by `npm run fetch-chapters`.
-// The app reads only local files and never calls the source site.
-const DIR = path.join(process.cwd(), "data", "chapters");
+export type ChapterMeta = {
+  number: number;
+  title: string;
+};
 
-export async function fetchChapter(num: number): Promise<Chapter> {
-  const file = path.join(DIR, `${num}.json`);
-  let raw: string;
-  try {
-    raw = await readFile(file, "utf8");
-  } catch {
-    throw new Error(`Chapter ${num} is not in the local chapter files`);
+export type BookMeta = {
+  id: string;
+  title: string;
+  author: string;
+  description: string;
+  chapterCount: number;
+  wordCount: number;
+  /** "sample" is the small original book that ships with the app. */
+  source: "sample" | "imported";
+  format: "sample" | "txt" | "epub";
+  addedAt: number;
+};
+
+export type Book = {
+  meta: BookMeta;
+  chapters: Chapter[];
+};
+
+export type ParsedChapter = {
+  title: string;
+  paragraphs: string[];
+};
+
+export type ParsedBook = {
+  title: string;
+  author: string;
+  description: string;
+  chapters: ParsedChapter[];
+};
+
+export function countWords(paragraphs: string[]): number {
+  let words = 0;
+  for (const p of paragraphs) {
+    const trimmed = p.trim();
+    if (!trimmed) continue;
+    words += trimmed.split(/\s+/).length;
   }
-  const data = JSON.parse(raw) as Chapter;
-  if (!Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
-    throw new Error(`Chapter ${num} file has no text`);
+  return words;
+}
+
+/** Turn parsed chapters into numbered chapters with word counts. */
+export function toChapters(parsed: ParsedChapter[]): Chapter[] {
+  const out: Chapter[] = [];
+  for (const ch of parsed) {
+    const paragraphs = ch.paragraphs.map((p) => p.trim()).filter(Boolean);
+    if (paragraphs.length === 0) continue;
+    out.push({
+      number: out.length + 1,
+      title: ch.title.trim() || `Chapter ${out.length + 1}`,
+      wordCount: countWords(paragraphs),
+      paragraphs,
+    });
   }
-  return data;
+  return out;
+}
+
+/** "Chapter 12: Some Title" -> label "Chapter 12" + name "Some Title". */
+export function splitTitle(title: string): { label: string; name: string } {
+  const m = title.match(/^(.*?\d+)\s*[:.\-–]\s*(.+)$/);
+  if (m) return { label: m[1].trim(), name: m[2].trim() };
+  return { label: title, name: "" };
 }

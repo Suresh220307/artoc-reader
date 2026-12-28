@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "A Regressor's Tale of Cultivation — Reader",
-    template: "%s — A Regressor's Tale of Cultivation",
+    default: "ARTOC Reader",
+    template: "%s — ARTOC Reader",
   },
   description:
-    "Read A Regressor's Tale of Cultivation in a clean, book-like reader. Chapter list, progress saving, themes and reading settings.",
+    "A calm, book-like open-source reader for books you own. Import an EPUB or TXT file and read it in your browser. Nothing is uploaded.",
 };
 
 export const viewport: Viewport = {

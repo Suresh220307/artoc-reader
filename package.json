@@ -1,16 +1,15 @@
 {
-  "name": "regressors-tale-reader",
+  "name": "artoc-reader",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "node scripts/serve.mjs",
-    "lint": "next lint",
-    "fetch-toc": "node scripts/fetch-toc.mjs",
-    "fetch-chapters": "node scripts/fetch-chapters.mjs"
+    "lint": "next lint"
   },
   "dependencies": {
+    "jszip": "3.10.1",
     "next": "15.1.6",
     "react": "19.0.0",
     "react-dom": "19.0.0"

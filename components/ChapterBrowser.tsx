@@ -2,18 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { chapters, novel, splitTitle } from "@/lib/toc";
+import { useLibrary } from "@/lib/use-library";
+import { splitTitle } from "@/lib/chapter";
 import { PROGRESS_EVENT, loadProgress } from "@/lib/progress";
 import { CheckIcon, CloseIcon, SearchIcon } from "./Icons";
 
 export default function ChapterBrowser() {
+  const { loading, book } = useLibrary();
   const [query, setQuery] = useState("");
   const [read, setRead] = useState<Set<number>>(new Set());
   const [current, setCurrent] = useState<number | null>(null);
 
+  const bookId = book?.meta.id ?? null;
+
   useEffect(() => {
     const sync = () => {
-      const p = loadProgress();
+      const p = bookId ? loadProgress(bookId) : null;
       setRead(new Set(p?.read ?? []));
       setCurrent(p?.lastChapter ?? null);
     };
@@ -24,7 +28,9 @@ export default function ChapterBrowser() {
       window.removeEventListener(PROGRESS_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [bookId]);
+
+  const chapters = book?.chapters ?? [];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -34,7 +40,30 @@ export default function ChapterBrowser() {
       if (Number.isInteger(asNumber) && c.number === asNumber) return true;
       return c.title.toLowerCase().includes(q);
     });
-  }, [query]);
+  }, [chapters, query]);
+
+  if (loading) {
+    return (
+      <div className="skeleton" aria-label="Loading chapters">
+        <div className="sk sk-title" />
+        <div className="sk sk-sub" />
+      </div>
+    );
+  }
+
+  if (!book) {
+    return (
+      <div className="empty-state">
+        <strong>No book is open</strong>
+        Import an EPUB or TXT file, or open the sample story, to see its chapters here.
+        <div className="hero-actions" style={{ justifyContent: "center", marginTop: "1.2rem" }}>
+          <Link href="/" className="btn btn-primary">
+            Go to your library
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -55,9 +84,7 @@ export default function ChapterBrowser() {
       </div>
 
       <div className="list-count" aria-live="polite">
-        {query.trim()
-          ? `${filtered.length} of ${chapters.length} chapters`
-          : `${novel.totalChapters} chapters`}
+        {query.trim() ? `${filtered.length} of ${chapters.length} chapters` : `${chapters.length} chapters`}
       </div>
 
       {filtered.length === 0 ? (
@@ -73,7 +100,7 @@ export default function ChapterBrowser() {
             return (
               <Link
                 key={c.number}
-                href={`/read/${c.number}`}
+                href={`/read?chapter=${c.number}`}
                 className={`chapter-link${isRead ? " read" : ""}${current === c.number ? " current" : ""}`}
               >
                 <span className="num">{c.number}</span>

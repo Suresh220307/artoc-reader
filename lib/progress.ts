@@ -20,8 +20,10 @@ export type Progress = {
 };
 
 export const SETTINGS_KEY = "artoc:settings";
-export const PROGRESS_KEY = "artoc:progress";
 export const PROGRESS_EVENT = "artoc:progress-changed";
+
+/** Reading progress is saved per book. */
+export const progressKey = (bookId: string) => `artoc:progress:${bookId}`;
 
 export function loadSettings(): ReaderSettings {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
@@ -48,10 +50,10 @@ export function saveSettings(s: ReaderSettings) {
   }
 }
 
-export function loadProgress(): Progress | null {
+export function loadProgress(bookId: string): Progress | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(progressKey(bookId)) || "null");
     if (!raw || typeof raw.lastChapter !== "number") return null;
     return {
       lastChapter: raw.lastChapter,
@@ -64,9 +66,19 @@ export function loadProgress(): Progress | null {
   }
 }
 
-export function saveProgress(p: Progress) {
+export function saveProgress(bookId: string, p: Progress) {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    localStorage.setItem(progressKey(bookId), JSON.stringify(p));
+    window.dispatchEvent(new Event(PROGRESS_EVENT));
+  } catch {
+    /* storage is optional */
+  }
+}
+
+/** Remove saved progress for a book that was removed from the library. */
+export function clearProgress(bookId: string) {
+  try {
+    localStorage.removeItem(progressKey(bookId));
     window.dispatchEvent(new Event(PROGRESS_EVENT));
   } catch {
     /* storage is optional */

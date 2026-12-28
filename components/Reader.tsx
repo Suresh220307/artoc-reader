@@ -10,8 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Chapter } from "@/lib/chapter";
-import { chapters, novel, splitTitle, type ChapterMeta } from "@/lib/toc";
+import { splitTitle, type Chapter, type ChapterMeta } from "@/lib/chapter";
 import {
   DEFAULT_SETTINGS,
   PROGRESS_EVENT,
@@ -32,6 +31,9 @@ import {
 } from "./Icons";
 
 type Props = {
+  bookId: string;
+  bookTitle: string;
+  chapters: ChapterMeta[];
   chapter: Chapter;
   prev: ChapterMeta | null;
   next: ChapterMeta | null;
@@ -54,7 +56,7 @@ const LINE_HEIGHTS: { value: number; label: string }[] = [
 const MIN_FONT = 15;
 const MAX_FONT = 28;
 
-export default function Reader({ chapter, prev, next, index, total }: Props) {
+export default function Reader({ bookId, bookTitle, chapters, chapter, prev, next, index, total }: Props) {
   const router = useRouter();
   const [settings, setSettings] = useState<ReaderSettings>(DEFAULT_SETTINGS);
   const [barPct, setBarPct] = useState(0);
@@ -75,13 +77,13 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 1;
     trackRef.current.percent = pct;
-    saveProgress({
+    saveProgress(bookId, {
       lastChapter: chapter.number,
       percent: pct,
       read: Array.from(trackRef.current.read),
       at: Date.now(),
     });
-  }, [chapter.number]);
+  }, [bookId, chapter.number]);
 
   /* -- load saved settings and restore reading position -- */
   useEffect(() => {
@@ -89,7 +91,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
     setSettings(s);
     document.documentElement.setAttribute("data-theme", s.theme);
 
-    const saved = loadProgress();
+    const saved = loadProgress(bookId);
     let restoreTo: number | null = null;
     if (saved) {
       trackRef.current.read = new Set(saved.read);
@@ -127,7 +129,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
     };
-  }, [chapter.number, persist]);
+  }, [bookId, chapter.number, persist]);
 
   /* -- persist every change, and when leaving the chapter -- */
   useEffect(() => {
@@ -194,11 +196,11 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
       if (e.key === "ArrowLeft" && prev) {
         e.preventDefault();
         persist();
-        router.push(`/read/${prev.number}`);
+        router.push(`/read?chapter=${prev.number}`);
       } else if (e.key === "ArrowRight" && next) {
         e.preventDefault();
         persist();
-        router.push(`/read/${next.number}`);
+        router.push(`/read?chapter=${next.number}`);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -222,7 +224,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
   /* -- react to progress changes from other tabs / the home link -- */
   useEffect(() => {
     const sync = () => {
-      const p = loadProgress();
+      const p = loadProgress(bookId);
       if (p) {
         trackRef.current.read = new Set(p.read);
         setReadSet(new Set(p.read));
@@ -230,7 +232,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
     };
     window.addEventListener(PROGRESS_EVENT, sync);
     return () => window.removeEventListener(PROGRESS_EVENT, sync);
-  }, []);
+  }, [bookId]);
 
   const updateSettings = (patch: Partial<ReaderSettings>) => {
     setSettings((prevSettings) => {
@@ -268,7 +270,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
     if (trackRef.current.ready) persist();
   };
 
-  const drawerUrl = (num: number) => `/read/${num}`;
+  const drawerUrl = (num: number) => `/read?chapter=${num}`;
 
   return (
     <div className="reader" data-font={settings.font} style={style}>
@@ -297,7 +299,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
 
         <div className="reader-bar-center">
           <Link href="/" className="reader-bar-book">
-            {novel.title}
+            {bookTitle}
           </Link>
           <span className="reader-bar-now">
             {eyebrow} {eyebrow === "Chapter" ? chapter.number : ""} &middot; {index + 1} / {total}
@@ -453,7 +455,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
             <nav className="chapter-nav" aria-label="Chapter navigation">
               {prev ? (
                 <Link
-                  href={`/read/${prev.number}`}
+                  href={`/read?chapter=${prev.number}`}
                   className="nav-card prev"
                   onClick={handleNavClick}
                 >
@@ -468,7 +470,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
               )}
               {next ? (
                 <Link
-                  href={`/read/${next.number}`}
+                  href={`/read?chapter=${next.number}`}
                   className="nav-card next"
                   onClick={handleNavClick}
                 >
@@ -504,7 +506,7 @@ export default function Reader({ chapter, prev, next, index, total }: Props) {
       >
         <div className="drawer-head">
           <div>
-            <h2>{novel.title}</h2>
+            <h2>{bookTitle}</h2>
             <p>{total} chapters</p>
           </div>
           <button
