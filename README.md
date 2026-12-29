@@ -1,8 +1,8 @@
 # ARTOC Reader
 
-ARTOC Reader is a calm, book-like web reader for books you own. It is a small open-source project built with Next.js, React and TypeScript.
+ARTOC Reader is a standalone EPUB and TXT reader for the web. You bring your own books, and the app turns them into a calm, book-like reading page. It is a small open-source project built with Next.js, React and TypeScript.
 
-The project does **not** include or download any copyrighted novel. The original version of this app was made to read *A Regressor's Tale of Cultivation*. That novel text has been removed from the project. You can still use the app: import your own EPUB or TXT file, or try the short original sample story that comes with it.
+The project does **not** include or download any novel text. There is no bundled book collection and no scraping code. You can import your own `.epub` or `.txt` file, or try the short original sample story that comes with the app.
 
 ## Features
 
@@ -10,10 +10,10 @@ The project does **not** include or download any copyrighted novel. The original
 - A short original sample story ("The Lantern Keeper's Apprentice") so you can try the reader at once.
 - Book-like reader page with previous and next chapter buttons and a chapter drawer with search.
 - Table of contents page with chapter search.
-- Saves your reading progress, last chapter and chapters read, for each book.
+- Saves reading progress, last chapter and chapters read, separately for each book.
 - Reading settings: theme (paper, light, dark), typeface (serif or sans), text size and line spacing.
 - Keyboard shortcuts in the reader: left and right arrow keys change the chapter, Escape closes the panels.
-- Works on desktop and mobile screens.
+- Works on desktop, tablet and mobile screens. The layout adapts to narrow screens.
 - Fully static site. No server, no accounts, no tracking, no network calls while you read.
 
 ## Your books stay on your device
@@ -58,6 +58,8 @@ npm run dev
 3. The book opens in the library. Use **Start reading** or **All chapters** to begin.
 4. To switch books or remove one, use the **Your books** list on the home page.
 
+When the library is empty, the home page shows a short welcome and the same import and sample buttons. No chapters appear until you add a book.
+
 Import rules:
 
 - EPUB: chapters follow the book's spine (reading order). Paragraphs come from the text of each page.
@@ -67,7 +69,7 @@ Import rules:
 
 ## Copyright
 
-No novel text is bundled with this project. Please do not add copyrighted books to the repository. Test files and private books belong outside git; `data/` is ignored for that reason.
+No novel text is bundled with this project. Please do not add copyrighted books to the repository. Test files and private books belong outside git; `data/`, `*.epub` and `*.txt` are ignored for that reason.
 
 ## Project layout
 
